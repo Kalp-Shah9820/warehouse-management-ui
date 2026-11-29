@@ -1,0 +1,35 @@
+# AI usage
+
+This file records how AI was used to build both repositories:
+[warehouse-management-api](https://github.com/Kalp-Shah9820/warehouse-management-api) and
+[warehouse-management-ui](https://github.com/Kalp-Shah9820/warehouse-management-ui).
+
+## Tool
+
+Claude Code (model: Claude Opus 5.5), used inside VS Code.
+
+## How it is used
+
+- The developer supplied a detailed specification with the requirements, design decisions and
+  verification steps. The AI implements it one level at a time and stops after each level.
+- The AI may run commands and edit files. It does not commit or push. The developer does both.
+- The AI must run a command before claiming that something works.
+- Passwords are kept in a file outside both repositories and are never printed or committed.
+
+## What AI produced
+
+| Level | Output |
+|---|---|
+| 0 | First draft of `DESIGN.md` and this file |
+| 1 | Repository skeletons: ignore rules, environment examples, README stubs, version files |
+
+## Corrections log
+
+Mistakes and surprises found along the way, one line each.
+
+- 2026-11-29: Design: a failed login returning 401 would trigger the UI's "Session ended" redirect, so it returns 400 `INVALID_CREDENTIALS`.
+- 2026-11-29: Design: the specification updated the shuttle only on load. Unload must update it too, otherwise concurrent operations could save a wrong occupancy snapshot.
+- 2026-11-29: Design: DRF keeps one token per user, so a logout test using a shared demo account would break later tests. It needs its own temporary user.
+- 2026-11-29: Design: barcodes cannot contain hyphens, so the `E2E-<timestamp>-<n>` test identifier is valid as a pallet number but not as a barcode.
+- 2026-11-29: Design: Playwright empties its default output folder `test-results/` on every run, which would delete `test-results/summary.md`. Its output goes under `reports/` instead.
+- 2026-11-29: Environment: on the Windows development machine `python3` is only a Microsoft Store placeholder, so local commands use `python` (3.12).

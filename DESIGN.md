@@ -1,0 +1,208 @@
+# Design: Warehouse Management System
+
+> **Status: design draft, written before any code.** Everything below describes intended
+> behaviour. Nothing in this document is implemented yet. It will be checked against the
+> code and corrected as the project is built.
+
+| Part | Repository |
+|---|---|
+| API (Django REST Framework) | https://github.com/Kalp-Shah9820/warehouse-management-api |
+| UI (Vite, React, TypeScript) | https://github.com/Kalp-Shah9820/warehouse-management-ui |
+
+## 1. What the system does
+
+The warehouse is a 5×5 grid, columns A–E and rows 1–5. `A1` is the transfer point, where
+pallets enter and leave. It never stores a pallet. The other 24 cells are storage locations
+that hold at most one pallet each. One shuttle moves pallets between A1 and storage.
+
+- **Load:** a pallet is built at A1, then the shuttle moves it to a free storage location.
+- **Unload:** the shuttle brings a pallet back to A1 and it leaves stock. There is no
+  separate tray-clearing step.
+
+### Roles
+
+| Capability | ADMIN | AUDITOR | TECHNICIAN |
+|---|:-:|:-:|:-:|
+| Map, pallet details, shuttle page | ✓ | ✓ | ✓ |
+| Load and unload | ✓ | – | ✓ |
+| Dashboard, movement history | ✓ | ✓ | – |
+| Manage users | ✓ | – | – |
+
+The API enforces these rules. The UI repeats them to hide what a user cannot do, but hiding a
+button is never the protection.
+
+## 2. Architecture
+
+```
+Browser (React SPA) ── HTTPS + JSON, "Authorization: Token …" ──> Django REST API ──> SQLite or Postgres
+```
+
+- The UI and API are separate repositories and deploy separately. The API allows the UI's
+  origin through CORS.
+- SQLite is used locally (file set by `SQLITE_PATH`). Hosted Postgres is used when
+  `DATABASE_URL` is set.
+- The map polls `GET /api/locations/` every 3 seconds. That meets the 5-second visibility
+  requirement with one plain GET, so there is no WebSocket server to run or reconnect.
+
+### Backend layout
+
+| App | Responsibility |
+|---|---|
+| `config` | Settings, root URLs, error format (`exceptions.py`) |
+| `accounts` | Custom user model, login and logout, permission classes, user administration |
+| `warehouse` | Locations, pallets, movements, shuttle, snapshots, dashboard |
+| `core` | Health check |
+
+All stock changes go through `warehouse/services.py`. Views only validate input, call a
+service and serialise the result, so locking and business rules live in one place.
+
+## 3. Data model
+
+| Model | Fields | Constraints enforced by the database |
+|---|---|---|
+| `User` | Django user + `role` | Username unique, ignoring case |
+| `Location` | `code`, `column`, `row`, `kind` (TRANSFER, STORAGE) | `code` unique |
+| `Pallet` | `pallet_number`, `barcode`, `product_name`, `quantity`, `status` (STORED, UNLOADED), `location`, `loaded_at/by`, `unloaded_at/by` | One pallet per location. `pallet_number` and `barcode` unique among STORED pallets. `quantity ≥ 1`. STORED has a location, UNLOADED has none |
+| `StockMovement` | `pallet`, `type` (LOAD, UNLOAD), `from_location`, `to_location`, `performed_by`, `created_at` | None beyond foreign keys. Append-only by convention: no endpoint edits or deletes rows |
+| `Shuttle` | `identifier`, `status` (IDLE, BUSY, CHARGING, MAINTENANCE, OFFLINE), `battery_percent`, `last_operation_at`, `updated_at` | `identifier` unique. Battery between 0 and 100 |
+| `OccupancySnapshot` | `date`, `occupied`, `free`, `capacity` (24), `source` (SAMPLE, RECORDED) | `date` unique. `occupied + free = capacity` |
+
+Uniqueness applies only to STORED pallets, so a pallet number can be used again after the
+pallet has been unloaded while its history is kept.
+
+## 4. API
+
+Every error has the same shape:
+
+```json
+{"error": {"code": "LOCATION_OCCUPIED", "message": "…", "fields": {}}}
+```
+
+`fields` maps input names to messages, so the UI can show errors next to the right input.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/health/` | Public | 200 when the app and database are ready, otherwise 503 |
+| POST | `/api/auth/login/` | Public | Username and password in, token and user out |
+| POST | `/api/auth/logout/` | Any role | Delete the current token |
+| GET | `/api/auth/me/` | Any role | Current user and role |
+| GET | `/api/locations/` | Any role | All 25 locations, each with its pallet or `null` |
+| GET | `/api/locations/{code}/` | Any role | One location |
+| GET | `/api/pallets/?status=&search=` | Any role | List and search pallets |
+| POST | `/api/operations/load/` | Technician, admin | Load a pallet |
+| POST | `/api/operations/unload/` | Technician, admin | Unload a location |
+| GET | `/api/shuttle/` | Any role | Shuttle identifier, status, battery |
+| GET | `/api/dashboard/summary/` | Auditor, admin | Capacity, occupied, free, utilisation, 7-day history, last 10 movements |
+| GET | `/api/movements/?limit=` | Auditor, admin | Movement history |
+| GET | `/api/users/` | Admin | List users |
+| POST | `/api/users/` | Admin | Create an auditor or technician |
+| PATCH | `/api/users/{id}/` | Admin | Change `role` or `is_active` |
+| POST | `/api/users/{id}/set-password/` | Admin | Reset a password and end that user's session |
+
+### Request bodies
+
+```json
+// POST /api/operations/load/
+{"pallet_number": "P-1002", "barcode": "8901234567890", "product_name": "Bearings", "quantity": 40, "location_code": "B2"}
+
+// POST /api/operations/unload/
+{"location_code": "B2"}
+```
+
+### Input rules
+
+Text is trimmed. Pallet number and barcode are then converted to upper case.
+
+| Field | Rule |
+|---|---|
+| `pallet_number` | `^[A-Z0-9-]{3,32}$` |
+| `barcode` | `^[A-Z0-9]{4,64}$` (no hyphens) |
+| `product_name` | 1–120 characters |
+| `quantity` | Whole number, 1–100000 |
+| `location_code` | Must exist. To load, it must also be a free storage location |
+
+### Error codes
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Input breaks a rule above, including an unknown location code |
+| 400 | `TRANSFER_POINT` | Trying to store at, or unload from, A1 |
+| 400 | `SELF_LOCKOUT` | An admin tries to deactivate or demote themselves |
+| 400 | `INVALID_CREDENTIALS` | Login failed, for any reason |
+| 401 | `NOT_AUTHENTICATED` | Missing, invalid or revoked token |
+| 403 | `PERMISSION_DENIED` | The role does not allow this action |
+| 404 | `NOT_FOUND` | No such record in the URL |
+| 409 | `LOCATION_OCCUPIED` | The destination already holds a pallet |
+| 409 | `DUPLICATE_PALLET` | That pallet number is already in stock |
+| 409 | `DUPLICATE_BARCODE` | That barcode is already in stock |
+| 409 | `LOCATION_EMPTY` | Nothing to unload there |
+
+Failed login is a 400 rather than a 401 because the UI treats every 401 as "your session
+ended" and redirects to the login page. The message is the same for a wrong password, an
+unknown user and an inactive user, so it does not reveal which usernames exist.
+
+## 5. Key decisions
+
+### Two users acting on the same cell
+
+Load and unload each run in one database transaction and lock the location row with
+`select_for_update()`. The second request waits, then sees the new state and gets a 409.
+
+SQLite has no row locks and Django ignores `select_for_update()` there, so the database
+constraints in section 3 are the final guarantee on both databases. A constraint failure is
+translated into the matching 409 code.
+
+### Daily occupancy history
+
+- A day's value is the occupancy after the last stock change of that day, in UTC.
+- Every load and unload updates today's snapshot in the same transaction.
+- A day without a snapshot had no stock change, so it carries the previous value forward. If
+  there is no earlier snapshot at all, the value is 0 occupied and 24 free.
+- Today is always counted live from the pallet table.
+- `seed_demo` fills missing past days with a fixed pattern marked `SAMPLE`, so the chart has
+  data on a fresh database and gives the same result each time. It never overwrites a
+  `RECORDED` day. The UI shows which days are samples.
+
+Both operations update the single shuttle row before counting pallets. That row therefore
+serialises them on Postgres: without it, two loads to different cells at the same moment could
+each miss the other's uncommitted pallet and save a count that is one too low.
+
+### Authentication
+
+- DRF tokens are used instead of cookies because the UI and API are on different origins.
+- The token is kept in `localStorage`, so it survives a refresh. The cost is that any script
+  injected into the page could read it.
+- DRF allows one token per user. Logging out in one browser therefore ends that user's
+  sessions everywhere. Resetting a password or deactivating a user also deletes the token.
+
+### Removing access
+
+Users are deactivated, not deleted, so movement history keeps showing who did what.
+
+## 6. Assumptions
+
+1. An operation completes immediately. The shuttle's status and battery are shown from the
+   database but do not block an operation, because the brief does not simulate movement.
+2. Admins are created only by `seed_demo`. The API can create and assign AUDITOR and
+   TECHNICIAN only. One admin may change another admin, but not themselves.
+3. Capacity is fixed at 24 and dates are in UTC.
+4. Case and surrounding spaces are not significant in pallet numbers and barcodes.
+5. `/api/pallets/` without `status` returns stored and unloaded pallets, newest first. Lists
+   are capped instead of paginated, since at most 24 pallets are in stock at once.
+6. A pallet cannot be moved directly between two storage cells. It must be unloaded and
+   loaded again.
+
+## 7. Known limitations
+
+- Tokens do not expire on their own.
+- Login attempts are not rate limited.
+- Running `seed_demo` again after a gap writes `SAMPLE` values for past days that have no
+  snapshot. Without it those days would carry the real value forward.
+- Browser tests leave behind deactivated `e2e_tech_*` users, because users are never deleted.
+
+## 8. Test plan
+
+- **API:** Django tests for seeding, the role × endpoint matrix (401 and 403), load and unload
+  including failures, pallet number reuse, snapshots and the health check.
+- **UI:** Playwright on Chromium against a running API, covering login, map, stock
+  operations, role rules, two-browser sync, shuttle, dashboard and user administration.
