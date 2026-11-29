@@ -1,0 +1,23 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.env
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# Playwright: saved logins and generated reports.
+# test-results/ is not ignored because test-results/summary.md is committed.
+/playwright/.auth/
+/playwright-report/
+/reports/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
