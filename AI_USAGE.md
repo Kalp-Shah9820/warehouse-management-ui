@@ -32,6 +32,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 9 | Warehouse map with legend, details panel, 3-second refresh |
 | 10 | Load and unload dialogs, form rules, success and error messages |
 | 11 | Shuttle, dashboard (chart, history, stock, movements) and users pages |
+| 12 | Error page, fixed first column in tables, checks at every screen size, UI deployment settings |
 
 ## Corrections log
 
@@ -80,3 +81,6 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: Dependencies: two packages that the chart library brings along had been published the day before. They were installed with a cut-off date, which selects slightly older releases.
 - 2026-11-30: Verification: a browser tab crashed during a run. Measurements showed no leak or loop in the app. The likely cause is that the test script never closed its tabs while little memory was free. It now closes them.
 - 2026-11-30: Verification: one check expected the API to report a weak password together with a taken username. The API checks the username first, so the expectation was wrong.
+- 2026-11-30: UI: on phones, scrolling to a user's actions hid the username, so it was unclear whom they belonged to. The first column of tables now stays in place.
+- 2026-11-30: UI: an unexpected answer from the API, or page code that could not be loaded, would have left an empty page. An error page with a Reload button now appears.
+- 2026-11-30: UI: the dashboard refreshed every 5 seconds, so changes by others took 5.1 seconds to appear. Every page now refreshes every 3 seconds.

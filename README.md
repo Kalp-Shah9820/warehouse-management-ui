@@ -10,8 +10,10 @@ user administration.
 ## Status
 
 Working now: logging in and out, the warehouse map with pallet details, loading and unloading,
-the shuttle, dashboard and users pages, and a message when the API is slow or unreachable. The
-browser tests are still [planned](#planned).
+the shuttle, dashboard and users pages, on phones, tablets and desktops, and a message when the
+API is slow or unreachable. The browser tests are still [planned](#planned). The
+[deployment](#deployment) settings were tested with a local static server. The app is not hosted
+yet.
 
 ## Requirements
 
@@ -70,7 +72,7 @@ The other pages:
 - **Users:** create users, change their role, reset their password, deactivate and reactivate them.
   Admins can be created only with the API's `seed_demo` or `createsuperuser` command.
 
-The shuttle and dashboard refresh every 5 seconds.
+The shuttle and dashboard refresh every 3 seconds, like the map.
 
 ## Commands
 
@@ -108,6 +110,28 @@ set when building.
 | `src/components/` | Parts used by the pages |
 | `src/utils/` | Date formatting and showing the API's errors in forms |
 | `src/theme.ts` | Colours and fonts |
+
+## Deployment
+
+The UI is a static site. These settings are for a Render **Static Site**:
+
+| Setting | Value |
+|---|---|
+| Branch | `main` |
+| Root Directory | (empty) |
+| Build Command | `npm install --include=dev && npm run build` |
+| Publish Directory | `dist` |
+| Environment variable | `VITE_API_BASE_URL` = the API's address, such as `https://<api-host>` |
+| Redirects/Rewrites | Source `/*`, destination `/index.html`, action **Rewrite** |
+
+- The API address is written into the files when building. After changing it, build again.
+- `--include=dev` is needed because the build tools are development dependencies, which npm skips
+  when `NODE_ENV` is `production`.
+- Without the rewrite, opening or reloading an address such as `/login` or `/dashboard` gives a 404.
+- `.nvmrc` selects Node.js 22.
+
+Afterwards, set `CORS_ALLOWED_ORIGINS` on the API to the address of the UI, without a slash at the
+end. Until then the browser blocks every request to the API.
 
 ## Planned
 

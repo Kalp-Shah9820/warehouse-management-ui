@@ -291,6 +291,14 @@ connections when it sleeps, so each connection is checked before use (`conn_heal
 Without that check, the first request on every closed connection fails. The exact settings are
 in the API README.
 
+### Small screens and failures in the UI
+
+- Checked at widths of 320, 375, 768 and 1280 pixels, and on a phone held sideways (667×375). No
+  page scrolls sideways. Wide tables scroll inside their own box, with the first column fixed, so it
+  stays clear which row a button belongs to.
+- If a page cannot be drawn, or its code can no longer be loaded after a new version was deployed, a
+  message with a Reload button appears. The navigation keeps working.
+
 ### Removing access
 
 Users are deactivated, not deleted, so movement history keeps showing who did what.
