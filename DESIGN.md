@@ -106,7 +106,8 @@ Every error has the same shape:
 {"pallet_number": "P-1002", "barcode": "8901234567890", "product_name": "Bearings", "quantity": 40, "location_code": "B2"}
 
 // POST /api/operations/unload/
-{"location_code": "B2"}
+// pallet_number is optional: the pallet the user expects to find there
+{"location_code": "B2", "pallet_number": "P-1002"}
 ```
 
 ### Input rules
@@ -136,6 +137,7 @@ Text is trimmed. Pallet number and barcode are then converted to upper case.
 | 409 | `DUPLICATE_PALLET` | That pallet number is already in stock |
 | 409 | `DUPLICATE_BARCODE` | That barcode is already in stock |
 | 409 | `LOCATION_EMPTY` | Nothing to unload there |
+| 409 | `PALLET_MISMATCH` | Unload named a pallet, but the location now holds another one |
 | 400 | `BAD_REQUEST` | Request refused before reaching a view, such as an unknown host name |
 | 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method on an API endpoint |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Request body is not JSON |
@@ -157,6 +159,13 @@ SQLite has no row locks and Django ignores `select_for_update()` there. Instead,
 transaction takes the database's single write lock when it starts (`IMMEDIATE`), so one change
 waits for another. The database constraints in section 3 are the final guarantee on both. A constraint failure is
 translated into the matching 409 code.
+
+### Unloading the pallet the user saw
+
+Another user may replace the pallet in a cell while a confirmation dialog is open. Unload
+therefore accepts the expected `pallet_number`. It is compared while the location is locked, and
+a different pallet gives 409 `PALLET_MISMATCH` without changing anything. The field is optional,
+so a client that only knows the location can still unload.
 
 ### Daily occupancy history
 
@@ -194,6 +203,14 @@ each miss the other's uncommitted pallet and save a count that is one too low.
 The UI uses only the token API. Editing stock in Django admin would bypass the service layer,
 its locks and the movement history, so admin and sessions are not installed.
 
+### Hosting
+
+The API is designed for a Render web service with Neon Postgres. One gunicorn process with 4
+threads fits the free plan's memory and needs only 4 database connections. Neon closes
+connections when it sleeps, so each connection is checked before use (`conn_health_checks`).
+Without that check, the first request on every closed connection fails. The exact settings are
+in the API README.
+
 ### Removing access
 
 Users are deactivated, not deleted, so movement history keeps showing who did what.
@@ -218,10 +235,9 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 ## 7. Known limitations
 
 - Tokens do not expire on their own.
-- Unload is addressed by location only. If the pallet in a cell is replaced between opening the
-  confirmation and confirming it, the new pallet is unloaded. The response and the history name
-  the pallet that was really moved.
 - Login attempts are not rate limited.
+- On the free hosting plan the API sleeps after 15 minutes without traffic, and the next request
+  takes about a minute.
 - If two admins demote or deactivate each other at the same moment, no admin may be left. Running
   `seed_demo` restores one.
 - Running `seed_demo` again after a gap writes `SAMPLE` values for past days that have no

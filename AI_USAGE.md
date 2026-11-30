@@ -26,6 +26,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 3 | Warehouse models and constraints, grid migration, `seed_demo`, `reset_demo`, `evaluation.json` and their tests |
 | 4 | Login, logout, permission classes, user administration, and the role × endpoint tests |
 | 5 | Load and unload service, warehouse endpoints, dashboard figures, concurrency tests |
+| 6 | Unload check for the expected pallet, hosted settings, deployment instructions |
 
 ## Corrections log
 
@@ -46,3 +47,7 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: API: the first draft of the load error handling raised unknown database errors from themselves. It now re-raises the original error.
 - 2026-11-30: Tests: the constraint tests only accepted SQLite's error text. They now accept both databases' names, so the whole suite also runs on Postgres.
 - 2026-11-30: Tests: removing the "location occupied" check was not noticed, because the database constraint gives the same answer. A test that sends the same load twice now covers it.
+- 2026-11-30: API: unloading by location alone could remove the wrong pallet if it was replaced while the confirmation was open. The developer approved an optional `pallet_number` check, answered with 409 `PALLET_MISMATCH`.
+- 2026-11-30: Deployment: turning on HSTS made Django's deployment check report two more warnings. The new test caught it. They do not apply to a shared domain and are silenced with the reason.
+- 2026-11-30: Deployment: Render's current default is Python 3.14, so `.python-version` is required to get 3.12.
+- 2026-11-30: Verification: a script for a temporary TLS database continued after the server failed to start and stalled on timeouts. It was rewritten to stop at the first failure and always clean up.
