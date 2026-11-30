@@ -3,8 +3,7 @@ import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import type { ReactNode } from 'react';
 import type { Location } from '../../api/types';
 import { LocationDetails } from './LocationDetails';
 
@@ -12,19 +11,22 @@ const NAME = 'Location details';
 
 interface DetailsPanelProps {
   location: Location | undefined;
+  /** Beside the map on wide screens, a drawer from the bottom on narrow ones. */
+  isWide: boolean;
+  /** Buttons below the details. */
+  actions: ReactNode;
   onClose: () => void;
 }
 
-/** Beside the map on wide screens, a drawer from the bottom on narrow ones. */
-export function DetailsPanel({ location, onClose }: DetailsPanelProps) {
-  // noSsr: measure before the first drawing, so the wrong version never flashes up.
-  const isWide = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true });
-
+export function DetailsPanel({ location, isWide, actions, onClose }: DetailsPanelProps) {
   if (isWide) {
     return (
       <Paper component="section" aria-label={NAME} sx={{ p: 2, alignSelf: 'start' }}>
         {location ? (
-          <LocationDetails location={location} />
+          <>
+            <LocationDetails location={location} />
+            {actions}
+          </>
         ) : (
           <Typography sx={{ color: 'text.secondary' }}>
             Select a location to see its details.
@@ -56,6 +58,7 @@ export function DetailsPanel({ location, onClose }: DetailsPanelProps) {
         <CloseIcon />
       </IconButton>
       {location && <LocationDetails location={location} />}
+      {actions}
     </Drawer>
   );
 }
