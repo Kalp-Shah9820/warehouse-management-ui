@@ -4,7 +4,7 @@ export const API_BASE_URL = __API_BASE_URL__;
 
 // --- Token ---------------------------------------------------------------------
 
-const TOKEN_KEY = 'wms.token';
+export const TOKEN_KEY = 'wms.token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
