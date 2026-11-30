@@ -25,6 +25,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 2 | Django project, user model, settings, error format, health check and their tests |
 | 3 | Warehouse models and constraints, grid migration, `seed_demo`, `reset_demo`, `evaluation.json` and their tests |
 | 4 | Login, logout, permission classes, user administration, and the role × endpoint tests |
+| 5 | Load and unload service, warehouse endpoints, dashboard figures, concurrency tests |
 
 ## Corrections log
 
@@ -42,3 +43,6 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: Seeding: the specified steps would have left old tokens valid after a demo password change. `seed_demo` deletes them, but only when the password really changed, so re-seeding does not sign people out.
 - 2026-11-30: Tests: the first weak-password examples (`passwordpassword`, `worker_worker`) are accepted by Django's validators, so the tests failed although the code was right. They were replaced by passwords Django rejects, and the test now also checks which rule rejected each one.
 - 2026-11-30: Tests: removing the case-insensitive username check was not noticed, because the database fallback gives the same answer. A test for several errors at once now covers it.
+- 2026-11-30: API: the first draft of the load error handling raised unknown database errors from themselves. It now re-raises the original error.
+- 2026-11-30: Tests: the constraint tests only accepted SQLite's error text. They now accept both databases' names, so the whole suite also runs on Postgres.
+- 2026-11-30: Tests: removing the "location occupied" check was not noticed, because the database constraint gives the same answer. A test that sends the same load twice now covers it.

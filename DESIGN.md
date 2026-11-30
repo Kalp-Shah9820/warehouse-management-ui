@@ -1,8 +1,7 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** Working so far, in the API: configuration, the
-> data model and its constraints, demo data, login, roles, user administration, the error
-> format and `/health/`. Everything else below describes intended behaviour. It will be checked
+> **Status: design draft, partly implemented.** The API described here works. The UI
+> is not built yet, so statements about it describe intended behaviour. They will be checked
 > against the code and corrected as the project is built.
 
 | Part | Repository |
@@ -163,8 +162,9 @@ translated into the matching 409 code.
 
 - A day's value is the occupancy after the last stock change of that day, in UTC.
 - Every load and unload updates today's snapshot in the same transaction.
-- A day without a snapshot had no stock change, so it carries the previous value forward. If
-  there is no earlier snapshot at all, the value is 0 occupied and 24 free.
+- A day without a snapshot had no stock change, so it carries the previous value forward and
+  is marked `CARRIED`. If there is no earlier snapshot at all, the value is 0 occupied and 24
+  free.
 - Today is always counted live from the pallet table.
 - `seed_demo` fills any of the past six days that has no snapshot, using a fixed pattern
   marked `SAMPLE`. A fresh database therefore always shows the same chart. It never overwrites
@@ -210,13 +210,17 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 3. Capacity is fixed at 24 and dates are in UTC.
 4. Case and surrounding spaces are not significant in pallet numbers and barcodes.
 5. `/api/pallets/` without `status` returns stored and unloaded pallets, newest first. Lists
-   are capped instead of paginated, since at most 24 pallets are in stock at once.
+   are capped at 200 rows instead of paginated, since at most 24 pallets are in stock at once.
+   Older unloaded pallets can still be found by searching.
 6. A pallet cannot be moved directly between two storage cells. It must be unloaded and
    loaded again.
 
 ## 7. Known limitations
 
 - Tokens do not expire on their own.
+- Unload is addressed by location only. If the pallet in a cell is replaced between opening the
+  confirmation and confirming it, the new pallet is unloaded. The response and the history name
+  the pallet that was really moved.
 - Login attempts are not rate limited.
 - If two admins demote or deactivate each other at the same moment, no admin may be left. Running
   `seed_demo` restores one.
