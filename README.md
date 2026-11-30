@@ -9,24 +9,75 @@ user administration.
 
 ## Status
 
-Repository skeleton and design draft only. There is no application code yet, so there is
-nothing to run.
+Working now: the app starts, shows its frame and a placeholder warehouse page, and tells the
+user when the API is slow or unreachable. Signing in and the real pages are still
+[planned](#planned).
 
 ## Requirements
 
-- Node.js 22 (see `.nvmrc`)
+- Node.js 22.13 or newer (see `.nvmrc`)
+- The [API](https://github.com/Kalp-Shah9820/warehouse-management-api), running
 
-## Get the code
+## Run locally
 
 ```bash
 git clone https://github.com/Kalp-Shah9820/warehouse-management-ui.git
 cd warehouse-management-ui
+npm install
+npm start
 ```
+
+Open http://127.0.0.1:5173. By default the app uses the API at `http://127.0.0.1:8000`, and the
+API accepts the app from that address, so no settings are needed.
+
+To use another address or port:
+
+```bash
+HOST=127.0.0.1 PORT=4321 VITE_API_BASE_URL=http://127.0.0.1:8765 npm start
+```
+
+The API must then list the app's address in its `CORS_ALLOWED_ORIGINS`
+(here `http://127.0.0.1:4321`). If the port is taken, the app does not start.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm start` | Development server |
+| `npm run build` | Checks types and writes the production files to `dist/` |
+| `npm run typecheck` | Checks types only |
+| `npm run lint` | Checks the code with ESLint |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HOST` | `127.0.0.1` | Address of the development server |
+| `PORT` | `5173` | Port of the development server |
+| `VITE_API_BASE_URL` | – | API address, first choice |
+| `REACT_APP_API_BASE_URL` | – | API address, if the one above is not set |
+| `API_BASE_URL` | `http://127.0.0.1:8000` | API address, if neither of the above is set |
+
+They can also be put in a `.env` file: [.env.example](.env.example) is a template. For the same
+name, a variable set in the shell wins over the file. An empty variable counts as not set. The
+order of the three API names comes first, so `VITE_API_BASE_URL` in `.env` wins over
+`API_BASE_URL` in the shell. `npm run build` writes the API address into the files, so it must be
+set when building.
+
+## Source layout
+
+| Path | Contents |
+|---|---|
+| `src/api/` | Requests to the API, its types, and the data hooks |
+| `src/auth/` | What each role may do |
+| `src/layout/` | The frame around every page |
+| `src/pages/` | One file per page |
+| `src/components/` | Parts used by the pages |
+| `src/theme.ts` | Colours and fonts |
 
 ## Planned
 
-- Vite, React and TypeScript app with role-aware navigation
+- Signing in, sessions and role-aware pages
 - Warehouse map that refreshes every 3 seconds, with load and unload dialogs
 - Shuttle, dashboard and user administration pages
-- Configuration through environment variables, listed in [.env.example](.env.example)
-- Playwright browser tests
+- Playwright browser tests (`npm test`)

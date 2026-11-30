@@ -27,6 +27,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 4 | Login, logout, permission classes, user administration, and the role × endpoint tests |
 | 5 | Load and unload service, warehouse endpoints, dashboard figures, concurrency tests |
 | 6 | Unload check for the expected pallet, hosted settings, deployment instructions |
+| 7 | Vite app, theme, API client, page frame with navigation, server wake-up banner |
 
 ## Corrections log
 
@@ -51,3 +52,7 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: Deployment: turning on HSTS made Django's deployment check report two more warnings. The new test caught it. They do not apply to a shared domain and are silenced with the reason.
 - 2026-11-30: Deployment: Render's current default is Python 3.14, so `.python-version` is required to get 3.12.
 - 2026-11-30: Verification: a script for a temporary TLS database continued after the server failed to start and stalled on timeouts. It was rewritten to stop at the first failure and always clean up.
+- 2026-11-30: Dependencies: the newest TypeScript (7) is not supported by `typescript-eslint`, and React Router 8 needs a newer Node than the development machine has. TypeScript 6 and React Router 7 are used.
+- 2026-11-30: UI: the keyboard focus outline had the same blue as the title bar, so it was invisible there. The automated check passed because it only looked for an outline. It now compares pixels, and the outline is white on the bar.
+- 2026-11-30: UI: the navigation drawer slid in, although the specification rules out decorative animation. Drawers and dialogs now open at once.
+- 2026-11-30: Verification: one browser check was hard-coded to pass. It was replaced by a real check that only the app and the API are contacted.

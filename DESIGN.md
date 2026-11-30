@@ -1,8 +1,8 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** The API described here works. The UI
-> is not built yet, so statements about it describe intended behaviour. They will be checked
-> against the code and corrected as the project is built.
+> **Status: design draft, partly implemented.** The API described here works. The UI has
+> its frame and API client only, so other statements about it describe intended behaviour. They
+> will be checked against the code and corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -55,6 +55,22 @@ Browser (React SPA) ── HTTPS + JSON, "Authorization: Token …" ──> Djan
 
 All stock changes made by users go through `warehouse/services.py`. Views only validate input, call a
 service and serialise the result, so locking and business rules live in one place.
+
+### Frontend layout
+
+| Folder in `src/` | Responsibility |
+|---|---|
+| `api` | The only code that calls the API: requests, errors, types and data hooks |
+| `auth` | Roles and what they may do, mirroring the API |
+| `layout` | Title bar and navigation around every page |
+| `pages`, `components` | What the user sees |
+
+Every failed request becomes one `ApiError` with the API's code and field messages, including
+when the server cannot be reached. Reads are retried after a lost connection or a server error.
+Loads and unloads never are, because the first attempt may have worked.
+
+A 401 ends the session only if the token that was sent is still the current one. A slow request
+from before a new login cannot end the new session.
 
 ## 3. Data model
 
