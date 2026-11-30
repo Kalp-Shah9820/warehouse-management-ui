@@ -9,9 +9,9 @@ user administration.
 
 ## Status
 
-Working now: logging in and out, navigation for each role, the warehouse map with pallet details,
-loading and unloading pallets, and a message when the API is slow or unreachable. The shuttle,
-dashboard and users pages are placeholders and still [planned](#planned).
+Working now: logging in and out, the warehouse map with pallet details, loading and unloading,
+the shuttle, dashboard and users pages, and a message when the API is slow or unreachable. The
+browser tests are still [planned](#planned).
 
 ## Requirements
 
@@ -62,6 +62,16 @@ Technicians and admins can also change the stock:
   location. Only free locations are offered as a destination.
 - **Unload:** choose **Unload** in the details of an occupied location and confirm.
 
+The other pages:
+
+- **Shuttle:** identifier, status, battery and last operation.
+- **Dashboard:** occupied and free locations now and over the past 7 days (chart and table), the
+  searchable stock, and the last 10 movements.
+- **Users:** create users, change their role, reset their password, deactivate and reactivate them.
+  Admins can be created only with the API's `seed_demo` or `createsuperuser` command.
+
+The shuttle and dashboard refresh every 5 seconds.
+
 ## Commands
 
 | Command | What it does |
@@ -96,10 +106,9 @@ set when building.
 | `src/layout/` | The frame around every page |
 | `src/pages/` | One file per page |
 | `src/components/` | Parts used by the pages |
-| `src/utils/` | Date formatting |
+| `src/utils/` | Date formatting and showing the API's errors in forms |
 | `src/theme.ts` | Colours and fonts |
 
 ## Planned
 
-- Shuttle, dashboard and user administration pages
 - Playwright browser tests (`npm test`)

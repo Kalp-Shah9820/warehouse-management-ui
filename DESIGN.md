@@ -1,9 +1,7 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** The API described here works. In the UI,
-> login, sessions, role-aware navigation, the warehouse map, loading and unloading work. Other
-> statements about the UI describe intended behaviour. They will be checked against the code and
-> corrected as the project is built.
+> **Status: design draft, partly implemented.** The API and the pages of the UI work. The
+> browser tests are not written yet. Statements about them describe what is intended.
 
 | Part | Repository |
 |---|---|
@@ -215,6 +213,30 @@ so a client that only knows the location can still unload.
   refreshed, and nothing is repeated automatically. Trying again is safe: a load is refused because
   its location is taken, and an unload because its pallet is gone.
 - Clicking beside the load dialog does not close it, so typed data is not lost by accident.
+
+### Dashboard in the UI
+
+- The chart stacks occupied and free locations per day. The table below it has the same numbers, so
+  no value depends on the chart, its colours or a tooltip.
+- The chart does not use the map's green. A colour-vision simulation showed that it cannot be told
+  apart from the red by people with red-green colour blindness (difference 3, at least 8 is needed).
+  A lighter green reaches 11. The map can keep its colours because every cell has a text and an icon.
+- Days are shown as the API counts them, in UTC. Without that, users west of Greenwich would see
+  every day shifted by one.
+- If refreshing fails, the last numbers stay with a warning. The summary and the stock fail and
+  recover independently.
+- The stock is searched in the browser, because at most 24 pallets are in stock.
+- The dashboard's code is loaded when it is first opened. Its chart library is more than a third of
+  the app, and technicians never need it.
+
+### User administration in the UI
+
+- Your own row has no role or activation button, because the API refuses both.
+- Only AUDITOR and TECHNICIAN can be chosen. Changing an admin's role warns that it cannot be given
+  back in the app.
+- Resetting your own password logs you out, and the dialog says so beforehand.
+- The password rules checked in the form are only the length. The others are checked by the API, and
+  its messages are shown at the input.
 
 ### Daily occupancy history
 

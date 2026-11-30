@@ -31,6 +31,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 8 | Login page, session handling, protected routes, Forbidden page |
 | 9 | Warehouse map with legend, details panel, 3-second refresh |
 | 10 | Load and unload dialogs, form rules, success and error messages |
+| 11 | Shuttle, dashboard (chart, history, stock, movements) and users pages |
 
 ## Corrections log
 
@@ -73,3 +74,9 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: UI: double-clicking "Unload" sent two requests. The first worked, and the refusal of the second was shown, so a successful unload looked like a failure. The data library reports "pending" too late to disable the button. The dialog now keeps that state itself.
 - 2026-11-30: UI: when another user took the chosen destination, the select silently showed another option while the form kept the old value. The chosen location now stays in the list, marked as no longer free.
 - 2026-11-30: UI: on a 320×568 screen the Load button was below the edge, because a form inside the dialog broke its scrolling layout.
+- 2026-11-30: UI: the map's red and green, planned for the chart too, cannot be told apart with red-green colour blindness when they touch. Measured before building the chart, which uses a lighter green.
+- 2026-11-30: UI: the chart library sorted the legend alphabetically, the opposite order of the bars, and its axis titles were larger than all other text. Both were found by looking at a screenshot.
+- 2026-11-30: UI: on a 320 px screen the history table was 3 px too wide, which hid its last column. Measuring it showed that one long word was the cause.
+- 2026-11-30: Dependencies: two packages that the chart library brings along had been published the day before. They were installed with a cut-off date, which selects slightly older releases.
+- 2026-11-30: Verification: a browser tab crashed during a run. Measurements showed no leak or loop in the app. The likely cause is that the test script never closed its tabs while little memory was free. It now closes them.
+- 2026-11-30: Verification: one check expected the API to report a weak password together with a taken username. The API checks the username first, so the expectation was wrong.
