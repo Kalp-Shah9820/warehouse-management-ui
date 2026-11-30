@@ -20,7 +20,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import type { User } from '../api/types';
+import { useAuth, useUser } from '../auth/AuthContext';
 import { can, ROLE_LABELS, type Permission } from '../auth/roles';
 import { ServerWakeBanner } from '../components/common/ServerWakeBanner';
 
@@ -31,119 +31,119 @@ const NAV_ITEMS: { path: string; label: string; icon: ReactNode; permission: Per
   { path: '/users', label: 'Users', icon: <GroupIcon />, permission: 'manageUsers' },
 ];
 
-interface AppShellProps {
-  /** null while nobody is signed in: no navigation is shown. */
-  user: User | null;
-  onLogout: () => void;
-}
-
 /** The frame around every page: title bar, navigation for the user's role, and the page. */
-export function AppShell({ user, onLogout }: AppShellProps) {
+export function AppShell() {
+  const user = useUser();
+  const { logout } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const closeDrawer = () => setDrawerOpen(false);
-  const items = NAV_ITEMS.filter((item) => can(user?.role, item.permission));
+  const items = NAV_ITEMS.filter((item) => can(user.role, item.permission));
+
+  const onLogout = () => {
+    setIsLoggingOut(true);
+    void logout();
+  };
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <AppBar position="sticky">
         <Toolbar sx={{ gap: 1 }}>
-          {user && (
-            <IconButton
-              aria-label="Open navigation"
-              color="inherit"
-              edge="start"
-              onClick={() => setDrawerOpen(true)}
-              sx={{ display: { md: 'none' } }}
-            >
-              <MenuIcon />
-            </IconButton>
-          )}
+          <IconButton
+            aria-label="Open navigation"
+            color="inherit"
+            edge="start"
+            onClick={() => setDrawerOpen(true)}
+            sx={{ display: { md: 'none' } }}
+          >
+            <MenuIcon />
+          </IconButton>
           <Typography component="span" noWrap sx={{ fontWeight: 700, fontSize: '1.1rem', mr: 2 }}>
             Warehouse Management
           </Typography>
 
           {/* Wide screens: links in the title bar. */}
-          {user && (
-            <>
-              <Box
-                component="nav"
-                aria-label="Main"
-                sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}
+          <Box
+            component="nav"
+            aria-label="Main"
+            sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}
+          >
+            {items.map((item) => (
+              <Button
+                key={item.path}
+                component={NavLink}
+                to={item.path}
+                end
+                color="inherit"
+                startIcon={item.icon}
+                sx={{ '&.active': { bgcolor: 'rgba(255, 255, 255, 0.2)' } }}
               >
-                {items.map((item) => (
-                  <Button
-                    key={item.path}
-                    component={NavLink}
-                    to={item.path}
-                    end
-                    color="inherit"
-                    startIcon={item.icon}
-                    sx={{ '&.active': { bgcolor: 'rgba(255, 255, 255, 0.2)' } }}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </Box>
-              <Box
-                sx={{ display: { xs: 'none', md: 'flex' }, ml: 'auto', gap: 2, alignItems: 'center' }}
-              >
-                <Typography variant="body2">
-                  {user.username} ({ROLE_LABELS[user.role]})
-                </Typography>
-                <Button color="inherit" startIcon={<LogoutIcon />} onClick={onLogout}>
-                  Log out
-                </Button>
-              </Box>
-            </>
-          )}
+                {item.label}
+              </Button>
+            ))}
+          </Box>
+          <Box
+            sx={{ display: { xs: 'none', md: 'flex' }, ml: 'auto', gap: 2, alignItems: 'center' }}
+          >
+            <Typography variant="body2">
+              {user.username} ({ROLE_LABELS[user.role]})
+            </Typography>
+            <Button
+              color="inherit"
+              startIcon={<LogoutIcon />}
+              onClick={onLogout}
+              disabled={isLoggingOut}
+            >
+              Log out
+            </Button>
+          </Box>
         </Toolbar>
       </AppBar>
 
       {/* Narrow screens: the same links in a drawer. */}
-      {user && (
-        <Drawer open={drawerOpen} onClose={closeDrawer} sx={{ display: { md: 'none' } }}>
-          <Box sx={{ width: 260 }}>
-            <Typography sx={{ p: 2 }}>
-              Signed in as <strong>{user.username}</strong> ({ROLE_LABELS[user.role]})
-            </Typography>
-            <Divider />
-            <Box component="nav" aria-label="Main">
-              <List>
-                {items.map((item) => (
-                  <ListItem key={item.path} disablePadding>
-                    <ListItemButton
-                      component={NavLink}
-                      to={item.path}
-                      end
-                      onClick={closeDrawer}
-                      sx={{ '&.active': { bgcolor: 'action.selected' } }}
-                    >
-                      <ListItemIcon>{item.icon}</ListItemIcon>
-                      <ListItemText primary={item.label} />
-                    </ListItemButton>
-                  </ListItem>
-                ))}
-              </List>
-            </Box>
-            <Divider />
+      <Drawer open={drawerOpen} onClose={closeDrawer} sx={{ display: { md: 'none' } }}>
+        <Box sx={{ width: 260 }}>
+          <Typography sx={{ p: 2 }}>
+            Signed in as <strong>{user.username}</strong> ({ROLE_LABELS[user.role]})
+          </Typography>
+          <Divider />
+          <Box component="nav" aria-label="Main">
             <List>
-              <ListItem disablePadding>
-                <ListItemButton
-                  onClick={() => {
-                    closeDrawer();
-                    onLogout();
-                  }}
-                >
-                  <ListItemIcon>
-                    <LogoutIcon />
-                  </ListItemIcon>
-                  <ListItemText primary="Log out" />
-                </ListItemButton>
-              </ListItem>
+              {items.map((item) => (
+                <ListItem key={item.path} disablePadding>
+                  <ListItemButton
+                    component={NavLink}
+                    to={item.path}
+                    end
+                    onClick={closeDrawer}
+                    sx={{ '&.active': { bgcolor: 'action.selected' } }}
+                  >
+                    <ListItemIcon>{item.icon}</ListItemIcon>
+                    <ListItemText primary={item.label} />
+                  </ListItemButton>
+                </ListItem>
+              ))}
             </List>
           </Box>
-        </Drawer>
-      )}
+          <Divider />
+          <List>
+            <ListItem disablePadding>
+              <ListItemButton
+                disabled={isLoggingOut}
+                onClick={() => {
+                  closeDrawer();
+                  onLogout();
+                }}
+              >
+                <ListItemIcon>
+                  <LogoutIcon />
+                </ListItemIcon>
+                <ListItemText primary="Log out" />
+              </ListItemButton>
+            </ListItem>
+          </List>
+        </Box>
+      </Drawer>
 
       <ServerWakeBanner />
       <Container component="main" maxWidth="xl" sx={{ flexGrow: 1, py: 3 }}>
