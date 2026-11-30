@@ -24,6 +24,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 1 | Repository skeletons: ignore rules, environment examples, README stubs, version files |
 | 2 | Django project, user model, settings, error format, health check and their tests |
 | 3 | Warehouse models and constraints, grid migration, `seed_demo`, `reset_demo`, `evaluation.json` and their tests |
+| 4 | Login, logout, permission classes, user administration, and the role × endpoint tests |
 
 ## Corrections log
 
@@ -39,3 +40,5 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-29: API: `dj_database_url`'s `ssl_require` option was not used, so that a stricter `sslmode` in `DATABASE_URL` is kept. A test covers it.
 - 2026-11-30: Tests: the first full run took 266 seconds because each seed hashes passwords with the slow production hasher. A test-only runner with a fast hasher brought it to 23 seconds.
 - 2026-11-30: Seeding: the specified steps would have left old tokens valid after a demo password change. `seed_demo` deletes them, but only when the password really changed, so re-seeding does not sign people out.
+- 2026-11-30: Tests: the first weak-password examples (`passwordpassword`, `worker_worker`) are accepted by Django's validators, so the tests failed although the code was right. They were replaced by passwords Django rejects, and the test now also checks which rule rejected each one.
+- 2026-11-30: Tests: removing the case-insensitive username check was not noticed, because the database fallback gives the same answer. A test for several errors at once now covers it.

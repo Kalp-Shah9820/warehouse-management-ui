@@ -1,8 +1,9 @@
 # Design: Warehouse Management System
 
 > **Status: design draft, partly implemented.** Working so far, in the API: configuration, the
-> data model and its constraints, demo data, the error format and `/health/`. Everything else
-> below describes intended behaviour. It will be checked against the code and corrected as the project is built.
+> data model and its constraints, demo data, login, roles, user administration, the error
+> format and `/health/`. Everything else below describes intended behaviour. It will be checked
+> against the code and corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -181,6 +182,13 @@ each miss the other's uncommitted pallet and save a count that is one too low.
 - DRF allows one token per user. Logging out in one browser therefore ends that user's
   sessions everywhere. Resetting a password or deactivating a user also deletes the token.
 
+- A role change applies to the user's next request, because the role is read from the database
+  each time and is not stored in the token.
+- Only `role` decides what a user may do. Django's `is_staff` and `is_superuser` grant nothing,
+  and demoting an admin clears them.
+- Usernames created through the API are ASCII, because SQLite ignores case only for ASCII
+  letters while Postgres does so for all.
+
 ### No Django admin site
 
 The UI uses only the token API. Editing stock in Django admin would bypass the service layer,
@@ -195,8 +203,10 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 1. An operation completes immediately. The shuttle's status and battery are shown from the
    database but do not block an operation, because the brief does not simulate movement.
 2. Admins are created only from the command line (`seed_demo`, or Django's
-   `createsuperuser`). The API can create and assign AUDITOR and
-   TECHNICIAN only. One admin may change another admin, but not themselves.
+   `createsuperuser`). The API can create and assign AUDITOR and TECHNICIAN only. One admin may
+   change another admin, but cannot deactivate or demote themselves.
+   Because AUDITOR and TECHNICIAN are the only roles it can assign, an admin who is demoted can
+   only be made an admin again from the command line.
 3. Capacity is fixed at 24 and dates are in UTC.
 4. Case and surrounding spaces are not significant in pallet numbers and barcodes.
 5. `/api/pallets/` without `status` returns stored and unloaded pallets, newest first. Lists
@@ -208,6 +218,8 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 
 - Tokens do not expire on their own.
 - Login attempts are not rate limited.
+- If two admins demote or deactivate each other at the same moment, no admin may be left. Running
+  `seed_demo` restores one.
 - Running `seed_demo` again after a gap writes `SAMPLE` values for past days that have no
   snapshot. Without it those days would carry the real value forward.
 - Browser tests leave behind deactivated `e2e_tech_*` users, because users are never deleted.
