@@ -1,8 +1,9 @@
 # Design: Warehouse Management System
 
 > **Status: design draft, partly implemented.** The API described here works. In the UI,
-> login, sessions and role-aware navigation work. Other statements about the UI describe intended
-> behaviour. They will be checked against the code and corrected as the project is built.
+> login, sessions, role-aware navigation and the warehouse map work. Other statements about the UI
+> describe intended behaviour. They will be checked against the code and corrected as the project
+> is built.
 
 | Part | Repository |
 |---|---|
@@ -183,6 +184,21 @@ therefore accepts the expected `pallet_number`. It is compared while the locatio
 a different pallet gives 409 `PALLET_MISMATCH` without changing anything. The field is optional,
 so a client that only knows the location can still unload.
 
+### Warehouse map
+
+- The map asks for all locations every 3 seconds while its page is visible, stops while it is
+  hidden, and asks at once when it becomes visible again. Changes by others were measured to
+  appear after at most about 3 seconds.
+- If refreshing fails, the last known map stays on the page with a warning and the time of its
+  data. It recovers by itself.
+- Only the code of the selected location is remembered. Its details come from the newest data, so
+  an open details panel follows the map.
+- Every cell shows a text and an icon besides its colour, and is a real button with a name such as
+  "B2, occupied, pallet P-1002".
+- Cells have a fixed height, so the map does not move when pallets come and go.
+- Quantities are shown without separators, exactly as the API sends them. Dates are shown in the
+  user's own time zone, although the API stores UTC.
+
 ### Daily occupancy history
 
 - A day's value is the occupancy after the last stock change of that day, in UTC.
@@ -267,6 +283,8 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
   `seed_demo` restores one.
 - Running `seed_demo` again after a gap writes `SAMPLE` values for past days that have no
   snapshot. Without it those days would carry the real value forward.
+- When a drawer closes, the component library returns the focus a moment before it makes the page
+  visible to screen readers again, and Chromium logs a warning about it. The final state is right.
 - Browser tests leave behind deactivated `e2e_tech_*` users, because users are never deleted.
 
 ## 8. Test plan

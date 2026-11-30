@@ -29,6 +29,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 6 | Unload check for the expected pallet, hosted settings, deployment instructions |
 | 7 | Vite app, theme, API client, page frame with navigation, server wake-up banner |
 | 8 | Login page, session handling, protected routes, Forbidden page |
+| 9 | Warehouse map with legend, details panel, 3-second refresh |
 
 ## Corrections log
 
@@ -62,3 +63,9 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: UI: on a slow connection, a finishing logout could also end a session started meanwhile. Logout now ends the session only if its token is still the current one.
 - 2026-11-30: UI: loaded data was cleared both at login and at the end of a session, so a check could not tell whether either worked. The duplicate was removed and the check now looks for leftover data directly.
 - 2026-11-30: Verification: nine browser checks failed although the app was right, because they looked before the page was drawn. They now wait for the page and measure how long it takes.
+- 2026-11-30: UI: on phones every pallet number on the map was cut to "DEMO-…". All automated checks passed, and only looking at a screenshot showed it. Numbers now wrap onto two lines, and a check requires them to be readable.
+- 2026-11-30: UI: map cells used the browser's button font, and the "Last updated" text was black instead of grey because this MUI version ignores the older `color` shortcut. Both were found by looking at screenshots.
+- 2026-11-30: UI: a long pallet number made its row taller, so the map moved. Cells now have a fixed height.
+- 2026-11-30: Verification: two runs that break the code on purpose were started at the same time by mistake, which made their results worthless. Every file was checked to be intact, and the script now refuses to run twice.
+- 2026-11-30: Verification: a check that the map refreshes when the page becomes visible passed by coincidence. It now samples several moments of the polling cycle.
+- 2026-11-30: Verification: one check of the focus after closing the drawer failed once and did not fail again in 116 further tries. The cause is unknown.

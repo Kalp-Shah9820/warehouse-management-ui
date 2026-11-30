@@ -9,8 +9,9 @@ user administration.
 
 ## Status
 
-Working now: logging in and out, sessions, navigation for each role, and a message when the API
-is slow or unreachable. The pages themselves are placeholders and still [planned](#planned).
+Working now: logging in and out, navigation for each role, the warehouse map with pallet details,
+and a message when the API is slow or unreachable. The shuttle, dashboard and users pages are
+placeholders and still [planned](#planned).
 
 ## Requirements
 
@@ -51,6 +52,10 @@ Log in with one of the demo accounts created by the API's `seed_demo` command: `
 
 Other roles see "Forbidden" on a page that is not theirs. The API checks the role as well.
 
+The map refreshes every 3 seconds while its page is visible, so changes by other users appear
+within 5 seconds. Select a location to see its details: beside the map on wide screens, in a
+drawer from the bottom on narrow ones.
+
 ## Commands
 
 | Command | What it does |
@@ -85,10 +90,11 @@ set when building.
 | `src/layout/` | The frame around every page |
 | `src/pages/` | One file per page |
 | `src/components/` | Parts used by the pages |
+| `src/utils/` | Date formatting |
 | `src/theme.ts` | Colours and fonts |
 
 ## Planned
 
-- Warehouse map that refreshes every 3 seconds, with load and unload dialogs
+- Load and unload dialogs on the warehouse map
 - Shuttle, dashboard and user administration pages
 - Playwright browser tests (`npm test`)
