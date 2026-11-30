@@ -45,6 +45,7 @@ export const theme = createTheme({
     // No decorative animation: these open and close at once.
     MuiDrawer: { defaultProps: { transitionDuration: 0 } },
     MuiDialog: { defaultProps: { transitionDuration: 0 } },
+    MuiSnackbar: { defaultProps: { transitionDuration: 0 } },
     MuiSkeleton: { defaultProps: { animation: false } },
   },
 });
