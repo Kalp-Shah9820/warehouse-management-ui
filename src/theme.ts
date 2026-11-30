@@ -28,6 +28,8 @@ export const theme = createTheme({
       defaultProps: { disableRipple: true },
       styleOverrides: {
         root: {
+          // Browsers give buttons their own font unless told otherwise.
+          fontFamily: 'inherit',
           '&.Mui-focusVisible': { outline: '3px solid #1F5FAF', outlineOffset: 2 },
         },
       },
@@ -43,5 +45,6 @@ export const theme = createTheme({
     // No decorative animation: these open and close at once.
     MuiDrawer: { defaultProps: { transitionDuration: 0 } },
     MuiDialog: { defaultProps: { transitionDuration: 0 } },
+    MuiSkeleton: { defaultProps: { animation: false } },
   },
 });
