@@ -11,6 +11,18 @@ export interface User {
   last_login: string | null;
 }
 
+export interface CreateUserRequest {
+  username: string;
+  password: string;
+  role: Role;
+}
+
+export interface UpdateUserRequest {
+  id: number;
+  role?: Role;
+  is_active?: boolean;
+}
+
 export interface LoginResponse {
   token: string;
   user: User;

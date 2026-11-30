@@ -7,6 +7,13 @@ export const cellColors = {
   transfer: { background: '#E8F0FB', text: '#1F5FAF', border: '#1F5FAF' },
 } as const;
 
+/**
+ * The map's green is too close to its red for people with red-green colour blindness. That is
+ * fine where every cell has a text, but not where the parts of a bar touch. This lighter green
+ * was checked with a colour-vision simulation.
+ */
+export const chartColors = { occupied: '#B3261E', free: '#2E9E4F' } as const;
+
 export const theme = createTheme({
   palette: {
     primary: { main: '#1F5FAF' },
