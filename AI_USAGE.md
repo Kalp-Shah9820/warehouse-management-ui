@@ -30,6 +30,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 7 | Vite app, theme, API client, page frame with navigation, server wake-up banner |
 | 8 | Login page, session handling, protected routes, Forbidden page |
 | 9 | Warehouse map with legend, details panel, 3-second refresh |
+| 10 | Load and unload dialogs, form rules, success and error messages |
 
 ## Corrections log
 
@@ -69,3 +70,6 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: Verification: two runs that break the code on purpose were started at the same time by mistake, which made their results worthless. Every file was checked to be intact, and the script now refuses to run twice.
 - 2026-11-30: Verification: a check that the map refreshes when the page becomes visible passed by coincidence. It now samples several moments of the polling cycle.
 - 2026-11-30: Verification: one check of the focus after closing the drawer failed once and did not fail again in 116 further tries. The cause is unknown.
+- 2026-11-30: UI: double-clicking "Unload" sent two requests. The first worked, and the refusal of the second was shown, so a successful unload looked like a failure. The data library reports "pending" too late to disable the button. The dialog now keeps that state itself.
+- 2026-11-30: UI: when another user took the chosen destination, the select silently showed another option while the form kept the old value. The chosen location now stays in the list, marked as no longer free.
+- 2026-11-30: UI: on a 320×568 screen the Load button was below the edge, because a form inside the dialog broke its scrolling layout.

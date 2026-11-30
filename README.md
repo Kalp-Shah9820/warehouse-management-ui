@@ -10,8 +10,8 @@ user administration.
 ## Status
 
 Working now: logging in and out, navigation for each role, the warehouse map with pallet details,
-and a message when the API is slow or unreachable. The shuttle, dashboard and users pages are
-placeholders and still [planned](#planned).
+loading and unloading pallets, and a message when the API is slow or unreachable. The shuttle,
+dashboard and users pages are placeholders and still [planned](#planned).
 
 ## Requirements
 
@@ -56,6 +56,12 @@ The map refreshes every 3 seconds while its page is visible, so changes by other
 within 5 seconds. Select a location to see its details: beside the map on wide screens, in a
 drawer from the bottom on narrow ones.
 
+Technicians and admins can also change the stock:
+
+- **Load:** choose **Load pallet** above the map, or **Load here** in the details of a free
+  location. Only free locations are offered as a destination.
+- **Unload:** choose **Unload** in the details of an occupied location and confirm.
+
 ## Commands
 
 | Command | What it does |
@@ -95,6 +101,5 @@ set when building.
 
 ## Planned
 
-- Load and unload dialogs on the warehouse map
 - Shuttle, dashboard and user administration pages
 - Playwright browser tests (`npm test`)

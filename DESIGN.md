@@ -1,9 +1,9 @@
 # Design: Warehouse Management System
 
 > **Status: design draft, partly implemented.** The API described here works. In the UI,
-> login, sessions, role-aware navigation and the warehouse map work. Other statements about the UI
-> describe intended behaviour. They will be checked against the code and corrected as the project
-> is built.
+> login, sessions, role-aware navigation, the warehouse map, loading and unloading work. Other
+> statements about the UI describe intended behaviour. They will be checked against the code and
+> corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -198,6 +198,23 @@ so a client that only knows the location can still unload.
 - Cells have a fixed height, so the map does not move when pallets come and go.
 - Quantities are shown without separators, exactly as the API sends them. Dates are shown in the
   user's own time zone, although the API stores UTC.
+
+### Loading and unloading in the UI
+
+- The load form checks the same rules as the API before sending anything, and sends normalised
+  values. The two were compared with 255 inputs: the form accepts nothing that the API refuses. It
+  is stricter for a few unusual ways to write a quantity, such as `+1` or `1_000`.
+- Errors that name an input are shown at that input. Others are shown above the form. What was
+  typed is kept.
+- If another user takes the chosen destination, it stays chosen and is marked "no longer free",
+  instead of silently becoming another location.
+- The unload confirmation keeps naming the pallet it was opened for and sends its number, so it
+  cannot remove a pallet that replaced it.
+- A double click sends one request. The buttons are disabled in the same step as the first click.
+- If no answer arrives, nobody knows whether the operation was done. The dialog says so, the map is
+  refreshed, and nothing is repeated automatically. Trying again is safe: a load is refused because
+  its location is taken, and an unload because its pallet is gone.
+- Clicking beside the load dialog does not close it, so typed data is not lost by accident.
 
 ### Daily occupancy history
 
