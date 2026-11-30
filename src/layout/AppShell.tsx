@@ -19,9 +19,10 @@ import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useState, type ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { can, ROLE_LABELS, type Permission } from '../auth/roles';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { ServerWakeBanner } from '../components/common/ServerWakeBanner';
 
 const NAV_ITEMS: { path: string; label: string; icon: ReactNode; permission: Permission }[] = [
@@ -35,6 +36,7 @@ const NAV_ITEMS: { path: string; label: string; icon: ReactNode; permission: Per
 export function AppShell() {
   const user = useUser();
   const { logout } = useAuth();
+  const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const closeDrawer = () => setDrawerOpen(false);
@@ -147,7 +149,10 @@ export function AppShell() {
 
       <ServerWakeBanner />
       <Container component="main" maxWidth="xl" sx={{ flexGrow: 1, py: 3 }}>
-        <Outlet />
+        {/* A new key per page: opening another page leaves the error behind. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </Container>
     </Box>
   );

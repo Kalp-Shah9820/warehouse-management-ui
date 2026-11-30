@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router';
 import { queryClient } from './api/queryClient';
 import { App } from './App';
 import { AuthProvider } from './auth/AuthProvider';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { theme } from './theme';
 
 createRoot(document.getElementById('root')!).render(
@@ -16,7 +17,9 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

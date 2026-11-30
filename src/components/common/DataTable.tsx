@@ -30,7 +30,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty }: DataTabl
 
   const style = (column: Column<Row>) => ({
     whiteSpace: column.wrap ? 'normal' : 'nowrap',
-    ...(column.wrap && { overflowWrap: 'anywhere', minWidth: 160 }),
+    ...(column.wrap && { overflowWrap: 'anywhere', minWidth: { xs: 125, sm: 160 } }),
     ...(column.numeric && { fontVariantNumeric: 'tabular-nums' }),
   });
 
@@ -41,7 +41,17 @@ export function DataTable<Row>({ label, columns, rows, rowKey, empty }: DataTabl
         size="small"
         aria-label={label}
         // Less space between the columns on phones, so that small tables fit.
-        sx={{ '& th, & td': { px: { xs: 0.5, sm: 2 } } }}
+        sx={{
+          '& th, & td': { px: { xs: 0.5, sm: 2 } },
+          // The first column stays in place while the others scroll, so it is always clear which
+          // row a value or a button belongs to.
+          '& tr > :first-of-type': {
+            position: 'sticky',
+            left: 0,
+            zIndex: 1,
+            bgcolor: 'background.paper',
+          },
+        }}
       >
         <TableHead>
           <TableRow>

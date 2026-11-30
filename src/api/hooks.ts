@@ -12,9 +12,8 @@ import type {
   User,
 } from './types';
 
-/** Changes made by other users must be visible on the map within 5 seconds. */
-const MAP_POLL_MS = 3000;
-const PAGE_POLL_MS = 5000;
+/** Changes made by other users must be visible within 5 seconds. */
+const POLL_MS = 3000;
 
 /** Asks once whether the API is ready, and keeps trying until it is. */
 export function useHealth() {
@@ -37,7 +36,7 @@ export function useLocations() {
   return useQuery({
     queryKey: ['locations'],
     queryFn: ({ signal }) => api<Location[]>('/api/locations/', { signal }),
-    refetchInterval: MAP_POLL_MS,
+    refetchInterval: POLL_MS,
   });
 }
 
@@ -46,7 +45,7 @@ export function useStoredPallets() {
   return useQuery({
     queryKey: ['pallets', 'STORED'],
     queryFn: ({ signal }) => api<Pallet[]>('/api/pallets/?status=STORED', { signal }),
-    refetchInterval: PAGE_POLL_MS,
+    refetchInterval: POLL_MS,
   });
 }
 
@@ -54,7 +53,7 @@ export function useShuttle() {
   return useQuery({
     queryKey: ['shuttle'],
     queryFn: ({ signal }) => api<Shuttle>('/api/shuttle/', { signal }),
-    refetchInterval: PAGE_POLL_MS,
+    refetchInterval: POLL_MS,
   });
 }
 
@@ -62,7 +61,7 @@ export function useDashboard() {
   return useQuery({
     queryKey: ['dashboard'],
     queryFn: ({ signal }) => api<DashboardSummary>('/api/dashboard/summary/', { signal }),
-    refetchInterval: PAGE_POLL_MS,
+    refetchInterval: POLL_MS,
   });
 }
 
