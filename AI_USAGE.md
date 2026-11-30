@@ -23,6 +23,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 0 | First draft of `DESIGN.md` and this file |
 | 1 | Repository skeletons: ignore rules, environment examples, README stubs, version files |
 | 2 | Django project, user model, settings, error format, health check and their tests |
+| 3 | Warehouse models and constraints, grid migration, `seed_demo`, `reset_demo`, `evaluation.json` and their tests |
 
 ## Corrections log
 
@@ -36,3 +37,5 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-29: Environment: on the Windows development machine `python3` is only a Microsoft Store placeholder, so local commands use `python` (3.12).
 - 2026-11-29: Process: one large shell command meant to create every project file failed to parse and wrote nothing. The files were created individually instead.
 - 2026-11-29: API: `dj_database_url`'s `ssl_require` option was not used, so that a stricter `sslmode` in `DATABASE_URL` is kept. A test covers it.
+- 2026-11-30: Tests: the first full run took 266 seconds because each seed hashes passwords with the slow production hasher. A test-only runner with a fast hasher brought it to 23 seconds.
+- 2026-11-30: Seeding: the specified steps would have left old tokens valid after a demo password change. `seed_demo` deletes them, but only when the password really changed, so re-seeding does not sign people out.

@@ -1,8 +1,8 @@
 # Design: Warehouse Management System
 
 > **Status: design draft, partly implemented.** Working so far, in the API: configuration, the
-> user model, the error format and `/health/`. Everything else below describes intended
-> behaviour. It will be checked against the code and corrected as the project is built.
+> data model and its constraints, demo data, the error format and `/health/`. Everything else
+> below describes intended behaviour. It will be checked against the code and corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -53,7 +53,7 @@ Browser (React SPA) ── HTTPS + JSON, "Authorization: Token …" ──> Djan
 | `warehouse` | Locations, pallets, movements, shuttle, snapshots, dashboard |
 | `core` | Health check |
 
-All stock changes go through `warehouse/services.py`. Views only validate input, call a
+All stock changes made by users go through `warehouse/services.py`. Views only validate input, call a
 service and serialise the result, so locking and business rules live in one place.
 
 ## 3. Data model
@@ -165,9 +165,9 @@ translated into the matching 409 code.
 - A day without a snapshot had no stock change, so it carries the previous value forward. If
   there is no earlier snapshot at all, the value is 0 occupied and 24 free.
 - Today is always counted live from the pallet table.
-- `seed_demo` fills missing past days with a fixed pattern marked `SAMPLE`, so the chart has
-  data on a fresh database and gives the same result each time. It never overwrites a
-  `RECORDED` day. The UI shows which days are samples.
+- `seed_demo` fills any of the past six days that has no snapshot, using a fixed pattern
+  marked `SAMPLE`. A fresh database therefore always shows the same chart. It never overwrites
+  a `RECORDED` day. The UI shows which days are samples.
 
 Both operations update the single shuttle row before counting pallets. That row therefore
 serialises them on Postgres: without it, two loads to different cells at the same moment could
@@ -194,7 +194,8 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 
 1. An operation completes immediately. The shuttle's status and battery are shown from the
    database but do not block an operation, because the brief does not simulate movement.
-2. Admins are created only by `seed_demo`. The API can create and assign AUDITOR and
+2. Admins are created only from the command line (`seed_demo`, or Django's
+   `createsuperuser`). The API can create and assign AUDITOR and
    TECHNICIAN only. One admin may change another admin, but not themselves.
 3. Capacity is fixed at 24 and dates are in UTC.
 4. Case and surrounding spaces are not significant in pallet numbers and barcodes.
