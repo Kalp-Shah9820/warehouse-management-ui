@@ -1,8 +1,8 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, written before any code.** Everything below describes intended
-> behaviour. Nothing in this document is implemented yet. It will be checked against the
-> code and corrected as the project is built.
+> **Status: design draft, partly implemented.** Working so far, in the API: configuration, the
+> user model, the error format and `/health/`. Everything else below describes intended
+> behaviour. It will be checked against the code and corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -125,7 +125,7 @@ Text is trimmed. Pallet number and barcode are then converted to upper case.
 
 | HTTP | Code | When |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | Input breaks a rule above, including an unknown location code |
+| 400 | `VALIDATION_ERROR` | Input breaks a rule above, including an unknown location code or malformed JSON |
 | 400 | `TRANSFER_POINT` | Trying to store at, or unload from, A1 |
 | 400 | `SELF_LOCKOUT` | An admin tries to deactivate or demote themselves |
 | 400 | `INVALID_CREDENTIALS` | Login failed, for any reason |
@@ -136,6 +136,11 @@ Text is trimmed. Pallet number and barcode are then converted to upper case.
 | 409 | `DUPLICATE_PALLET` | That pallet number is already in stock |
 | 409 | `DUPLICATE_BARCODE` | That barcode is already in stock |
 | 409 | `LOCATION_EMPTY` | Nothing to unload there |
+| 400 | `BAD_REQUEST` | Request refused before reaching a view, such as an unknown host name |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method on an API endpoint |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Request body is not JSON |
+| 500 | `SERVER_ERROR` | Unexpected failure |
+| 503 | `NOT_READY` | `/health/` only: the database does not answer or is not migrated |
 
 Failed login is a 400 rather than a 401 because the UI treats every 401 as "your session
 ended" and redirects to the login page. The message is the same for a wrong password, an
@@ -148,8 +153,9 @@ unknown user and an inactive user, so it does not reveal which usernames exist.
 Load and unload each run in one database transaction and lock the location row with
 `select_for_update()`. The second request waits, then sees the new state and gets a 409.
 
-SQLite has no row locks and Django ignores `select_for_update()` there, so the database
-constraints in section 3 are the final guarantee on both databases. A constraint failure is
+SQLite has no row locks and Django ignores `select_for_update()` there. Instead, each SQLite
+transaction takes the database's single write lock when it starts (`IMMEDIATE`), so one change
+waits for another. The database constraints in section 3 are the final guarantee on both. A constraint failure is
 translated into the matching 409 code.
 
 ### Daily occupancy history
@@ -174,6 +180,11 @@ each miss the other's uncommitted pallet and save a count that is one too low.
   injected into the page could read it.
 - DRF allows one token per user. Logging out in one browser therefore ends that user's
   sessions everywhere. Resetting a password or deactivating a user also deletes the token.
+
+### No Django admin site
+
+The UI uses only the token API. Editing stock in Django admin would bypass the service layer,
+its locks and the movement history, so admin and sessions are not installed.
 
 ### Removing access
 

@@ -22,6 +22,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 |---|---|
 | 0 | First draft of `DESIGN.md` and this file |
 | 1 | Repository skeletons: ignore rules, environment examples, README stubs, version files |
+| 2 | Django project, user model, settings, error format, health check and their tests |
 
 ## Corrections log
 
@@ -33,3 +34,5 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-29: Design: barcodes cannot contain hyphens, so the `E2E-<timestamp>-<n>` test identifier is valid as a pallet number but not as a barcode.
 - 2026-11-29: Design: Playwright empties its default output folder `test-results/` on every run, which would delete `test-results/summary.md`. Its output goes under `reports/` instead.
 - 2026-11-29: Environment: on the Windows development machine `python3` is only a Microsoft Store placeholder, so local commands use `python` (3.12).
+- 2026-11-29: Process: one large shell command meant to create every project file failed to parse and wrote nothing. The files were created individually instead.
+- 2026-11-29: API: `dj_database_url`'s `ssl_require` option was not used, so that a stricter `sslmode` in `DATABASE_URL` is kept. A test covers it.
