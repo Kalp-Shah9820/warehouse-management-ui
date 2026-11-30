@@ -1,8 +1,8 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** The API described here works. The UI has
-> its frame and API client only, so other statements about it describe intended behaviour. They
-> will be checked against the code and corrected as the project is built.
+> **Status: design draft, partly implemented.** The API described here works. In the UI,
+> login, sessions and role-aware navigation work. Other statements about the UI describe intended
+> behaviour. They will be checked against the code and corrected as the project is built.
 
 | Part | Repository |
 |---|---|
@@ -61,7 +61,7 @@ service and serialise the result, so locking and business rules live in one plac
 | Folder in `src/` | Responsibility |
 |---|---|
 | `api` | The only code that calls the API: requests, errors, types and data hooks |
-| `auth` | Roles and what they may do, mirroring the API |
+| `auth` | The session, protected pages, and what each role may do (mirroring the API) |
 | `layout` | Title bar and navigation around every page |
 | `pages`, `components` | What the user sees |
 
@@ -207,6 +207,15 @@ each miss the other's uncommitted pallet and save a count that is one too low.
 - DRF allows one token per user. Logging out in one browser therefore ends that user's
   sessions everywhere. Resetting a password or deactivating a user also deletes the token.
 
+- The browser stores only the token. The user and role are always asked from the API, so editing
+  `localStorage` cannot change the role. They are asked again when the window regains focus.
+- When a session ends, all loaded data is removed from memory, so the next user cannot see it.
+- After an expired session the user returns to the page they were on. After a deliberate logout
+  the next user starts on the map.
+- Logout waits for the API (at most 5 seconds) before showing the login page. Otherwise a quick
+  new login would get the same token, which the late logout would then delete. If the API cannot
+  be reached, the user is logged out on this device only and the token stays valid on the server.
+- Logging in or out in one tab reloads the other tabs, so they never show another user's session.
 - A role change applies to the user's next request, because the role is read from the database
   each time and is not stored in the token.
 - Only `role` decides what a user may do. Django's `is_staff` and `is_superuser` grant nothing,

@@ -28,6 +28,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 5 | Load and unload service, warehouse endpoints, dashboard figures, concurrency tests |
 | 6 | Unload check for the expected pallet, hosted settings, deployment instructions |
 | 7 | Vite app, theme, API client, page frame with navigation, server wake-up banner |
+| 8 | Login page, session handling, protected routes, Forbidden page |
 
 ## Corrections log
 
@@ -56,3 +57,8 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: UI: the keyboard focus outline had the same blue as the title bar, so it was invisible there. The automated check passed because it only looked for an outline. It now compares pixels, and the outline is white on the bar.
 - 2026-11-30: UI: the navigation drawer slid in, although the specification rules out decorative animation. Drawers and dialogs now open at once.
 - 2026-11-30: Verification: one browser check was hard-coded to pass. It was replaced by a real check that only the app and the API are contacted.
+- 2026-11-30: Dependencies: the newest `@hookform/resolvers` had been published that same day. An older release (7.0.7) is used, because a compromised release is most likely to be found in its first days.
+- 2026-11-30: UI: logging out with an expired token counted as an expired session, so on a slow connection the next user landed on the previous user's page. The first check did not show the problem. It appeared only once the response body was delayed.
+- 2026-11-30: UI: on a slow connection, a finishing logout could also end a session started meanwhile. Logout now ends the session only if its token is still the current one.
+- 2026-11-30: UI: loaded data was cleared both at login and at the end of a session, so a check could not tell whether either worked. The duplicate was removed and the check now looks for leftover data directly.
+- 2026-11-30: Verification: nine browser checks failed although the app was right, because they looked before the page was drawn. They now wait for the page and measure how long it takes.

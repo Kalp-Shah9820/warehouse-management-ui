@@ -9,9 +9,8 @@ user administration.
 
 ## Status
 
-Working now: the app starts, shows its frame and a placeholder warehouse page, and tells the
-user when the API is slow or unreachable. Signing in and the real pages are still
-[planned](#planned).
+Working now: logging in and out, sessions, navigation for each role, and a message when the API
+is slow or unreachable. The pages themselves are placeholders and still [planned](#planned).
 
 ## Requirements
 
@@ -38,6 +37,19 @@ HOST=127.0.0.1 PORT=4321 VITE_API_BASE_URL=http://127.0.0.1:8765 npm start
 
 The API must then list the app's address in its `CORS_ALLOWED_ORIGINS`
 (here `http://127.0.0.1:4321`). If the port is taken, the app does not start.
+
+Log in with one of the demo accounts created by the API's `seed_demo` command: `demo_admin`,
+`demo_auditor` or `demo_technician`, with the passwords you set when seeding.
+
+| Page | Address | Roles |
+|---|---|---|
+| Log in | `/login` | Everyone |
+| Warehouse | `/` | All roles |
+| Shuttle | `/shuttle` | All roles |
+| Dashboard | `/dashboard` | Auditor, admin |
+| Users | `/users` | Admin |
+
+Other roles see "Forbidden" on a page that is not theirs. The API checks the role as well.
 
 ## Commands
 
@@ -69,7 +81,7 @@ set when building.
 | Path | Contents |
 |---|---|
 | `src/api/` | Requests to the API, its types, and the data hooks |
-| `src/auth/` | What each role may do |
+| `src/auth/` | The session, protected pages and what each role may do |
 | `src/layout/` | The frame around every page |
 | `src/pages/` | One file per page |
 | `src/components/` | Parts used by the pages |
@@ -77,7 +89,6 @@ set when building.
 
 ## Planned
 
-- Signing in, sessions and role-aware pages
 - Warehouse map that refreshes every 3 seconds, with load and unload dialogs
 - Shuttle, dashboard and user administration pages
 - Playwright browser tests (`npm test`)
