@@ -1,7 +1,5 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** The API, the UI and the browser tests work.
-
 | Part | Repository |
 |---|---|
 | API (Django REST Framework) | https://github.com/Kalp-Shah9820/warehouse-management-api |
@@ -51,8 +49,8 @@ Browser (React SPA) ── HTTPS + JSON, "Authorization: Token …" ──> Djan
 | `warehouse` | Locations, pallets, movements, shuttle, snapshots, dashboard |
 | `core` | Health check |
 
-All stock changes made by users go through `warehouse/services.py`. Views only validate input, call a
-service and serialise the result, so locking and business rules live in one place.
+All stock changes made by users go through `warehouse/services.py`. Views only validate input,
+call a service and serialise the result, so locking and business rules live in one place.
 
 ### Frontend layout
 
@@ -83,6 +81,14 @@ from before a new login cannot end the new session.
 
 Uniqueness applies only to STORED pallets, so a pallet number can be used again after the
 pallet has been unloaded while its history is kept.
+
+```
+User ──< Pallet        (loaded_by, unloaded_by)      Location ──< Pallet         (location, at most one)
+User ──< StockMovement (performed_by)                Location ──< StockMovement  (from, to)
+Pallet ──< StockMovement                             Shuttle, OccupancySnapshot: no relations
+```
+
+Users, locations and pallets that appear in the stock history cannot be deleted (`PROTECT`).
 
 ## 4. API
 
@@ -171,8 +177,8 @@ Load and unload each run in one database transaction and lock the location row w
 
 SQLite has no row locks and Django ignores `select_for_update()` there. Instead, each SQLite
 transaction takes the database's single write lock when it starts (`IMMEDIATE`), so one change
-waits for another. The database constraints in section 3 are the final guarantee on both. A constraint failure is
-translated into the matching 409 code.
+waits for another. The database constraints in section 3 are the final guarantee on both. A
+constraint failure is translated into the matching 409 code.
 
 ### Unloading the pallet the user saw
 
@@ -260,7 +266,6 @@ each miss the other's uncommitted pallet and save a count that is one too low.
   injected into the page could read it.
 - DRF allows one token per user. Logging out in one browser therefore ends that user's
   sessions everywhere. Resetting a password or deactivating a user also deletes the token.
-
 - The browser stores only the token. The user and role are always asked from the API, so editing
   `localStorage` cannot change the role. They are asked again when the window regains focus.
 - When a session ends, all loaded data is removed from memory, so the next user cannot see it.
@@ -284,7 +289,7 @@ its locks and the movement history, so admin and sessions are not installed.
 
 ### Hosting
 
-The API is designed for a Render web service with Neon Postgres. One gunicorn process with 4
+The API is hosted as a Render web service with Neon Postgres, the UI as a Render static site. One gunicorn process with 4
 threads fits the free plan's memory and needs only 4 database connections. Neon closes
 connections when it sleeps, so each connection is checked before use (`conn_health_checks`).
 Without that check, the first request on every closed connection fails. The exact settings are
@@ -331,9 +336,38 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
   snapshot. Without it those days would carry the real value forward.
 - When a drawer closes, the component library returns the focus a moment before it makes the page
   visible to screen readers again, and Chromium logs a warning about it. The final state is right.
-- Browser tests leave behind deactivated `e2e_tech_*` users, because users are never deleted.
+- Browser tests leave behind deactivated `e2e_*` users, because users are never deleted.
+- The API reports an unknown location, or a weak password, only after the other fields are valid. The
+  forms make this rare, because they offer only existing locations and check most rules themselves.
+- The health check reads the database. If the database is unreachable for long, the host restarts
+  the API although a restart does not help.
 
-## 8. Test plan
+## 8. Trade-offs
+
+| Decision | Gain | Cost |
+|---|---|---|
+| Polling every 3 seconds instead of WebSockets | No extra server, nothing to reconnect, meets the 5 seconds | A request per open page every 3 seconds, even if nothing changed |
+| Token in `localStorage` instead of a cookie | Works across the two origins without CSRF handling | A script injected into the page could read it |
+| One token per user (DRF's own) | Nothing to build, a password reset ends every session at once | Logging out on one device logs out all of them |
+| Deactivating instead of deleting users | History stays complete | Old users stay in the list |
+| Rules in the service layer and again in the database | No bug or race can put two pallets in one location | Some rules exist twice |
+| Rules checked in the form and again in the API | Immediate messages, and safety | They must be kept the same. A test compared them |
+| SQLite locally, Postgres hosted | No database server needed for evaluation | Row locks can only be tested on Postgres (six tests) |
+| No Django admin | Nobody can bypass the stock rules | Corrections need the command line |
+| Occupancy stored per day instead of derived from movements | Simple and fast to read, can be seeded | Must be updated with every change |
+
+## 9. Deferred work
+
+- Rate limiting of logins and expiring tokens, one per device.
+- Editing the shuttle's status, and blocking operations while it is offline or empty.
+- Moving a pallet directly between two locations.
+- A page for the complete movement history. The API has it (`/api/movements/`), the app shows the
+  last ten.
+- Paging and searching in the list of users.
+- Making someone an admin in the app, and guarding against the last admin losing the role.
+- Running the browser tests on Firefox, WebKit, Linux and in continuous integration.
+
+## 10. Tests
 
 - **API:** Django tests for seeding, the role × endpoint matrix (401 and 403), load and unload
   including failures, pallet number reuse, snapshots and the health check.

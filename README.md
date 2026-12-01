@@ -1,24 +1,50 @@
-# Warehouse Management UI
+# Warehouse Management System
 
-Web interface for a 5×5 warehouse grid: map, loading and unloading, shuttle, dashboard and
-user administration.
+A warehouse of 5×5 locations: live map, loading and unloading of pallets, shuttle status, a
+dashboard with 7 days of history, and user administration, for three roles. This repository is the
+React and TypeScript interface. The Django REST Framework API has its own repository.
 
-- API repository: https://github.com/Kalp-Shah9820/warehouse-management-api
-- Design and API reference: [DESIGN.md](DESIGN.md)
-- How AI was used: [AI_USAGE.md](AI_USAGE.md)
+| | |
+|---|---|
+| **Hosted app** | https://warehouse-management-ui-htqk.onrender.com |
+| **Log in** | https://warehouse-management-ui-htqk.onrender.com/login |
+| **Hosted API** | https://warehouse-management-api-1liu.onrender.com ([health check](https://warehouse-management-api-1liu.onrender.com/health/)). It has no page at `/`, so a 404 there is normal |
+| **Demo users** | `demo_admin`, `demo_auditor`, `demo_technician` (passwords are given separately) |
+| **API repository** | https://github.com/Kalp-Shah9820/warehouse-management-api ([setup](https://github.com/Kalp-Shah9820/warehouse-management-api#readme)) |
+| **Design decisions** | [DESIGN.md](DESIGN.md) |
+| **How AI was used** | [AI_USAGE.md](AI_USAGE.md) |
+| **Test results** | [test-results/summary.md](test-results/summary.md) |
 
-## Status
-
-Working now: logging in and out, the warehouse map with pallet details, loading and unloading,
-the shuttle, dashboard and users pages, on phones, tablets and desktops, and a message when the
-API is slow or unreachable. Browser tests cover all of it, see [Tests](#tests).
+The hosted API runs on a free plan and sleeps after 15 minutes without visitors. The first page then
+takes up to a minute, and the app shows a message meanwhile.
 
 ## Requirements
 
-- Node.js 22.13 or newer (see `.nvmrc`)
-- The [API](https://github.com/Kalp-Shah9820/warehouse-management-api), running
+- Node.js 22.13 or newer (see `.nvmrc`), for this repository
+- Python 3.12, for the API
 
 ## Run locally
+
+**1. The API**, in its own terminal. On Windows with Git Bash, activate with
+`. .venv/Scripts/activate` instead.
+
+```bash
+git clone https://github.com/Kalp-Shah9820/warehouse-management-api.git
+cd warehouse-management-api
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+
+# Choose the demo passwords. They have no default.
+export EVAL_ADMIN_USERNAME=demo_admin EVAL_ADMIN_PASSWORD="<admin-password>"
+export EVAL_AUDITOR_USERNAME=demo_auditor EVAL_AUDITOR_PASSWORD="<auditor-password>"
+export EVAL_TECHNICIAN_USERNAME=demo_technician EVAL_TECHNICIAN_PASSWORD="<technician-password>"
+
+python manage.py migrate --noinput
+python manage.py seed_demo
+python manage.py runserver 127.0.0.1:8000 --noreload
+```
+
+**2. The app**, in another terminal:
 
 ```bash
 git clone https://github.com/Kalp-Shah9820/warehouse-management-ui.git
@@ -28,7 +54,7 @@ npm start
 ```
 
 Open http://127.0.0.1:5173. By default the app uses the API at `http://127.0.0.1:8000`, and the
-API accepts the app from that address, so no settings are needed.
+API accepts the app from that address, so no other settings are needed.
 
 To use another address or port:
 
@@ -39,8 +65,9 @@ HOST=127.0.0.1 PORT=4321 VITE_API_BASE_URL=http://127.0.0.1:8765 npm start
 The API must then list the app's address in its `CORS_ALLOWED_ORIGINS`
 (here `http://127.0.0.1:4321`). If the port is taken, the app does not start.
 
-Log in with one of the demo accounts created by the API's `seed_demo` command: `demo_admin`,
-`demo_auditor` or `demo_technician`, with the passwords you set when seeding.
+## Using it
+
+Log in as `demo_admin`, `demo_auditor` or `demo_technician`, with the passwords set when seeding.
 
 | Page | Address | Roles |
 |---|---|---|
@@ -118,26 +145,17 @@ start either of them. `npm test` needs no input and ends with exit code 0 only i
 
 > Run them against a local database only. They load and unload pallets and create users.
 
-1. Start the API with seeded demo accounts and the app's address allowed. In the API repository:
-
-   ```bash
-   export EVAL_ADMIN_USERNAME=demo_admin EVAL_ADMIN_PASSWORD="<admin-password>"
-   export EVAL_AUDITOR_USERNAME=demo_auditor EVAL_AUDITOR_PASSWORD="<auditor-password>"
-   export EVAL_TECHNICIAN_USERNAME=demo_technician EVAL_TECHNICIAN_PASSWORD="<technician-password>"
-   python manage.py migrate --noinput
-   python manage.py seed_demo
-   CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173 python manage.py runserver 127.0.0.1:8000 --noreload
-   ```
-
-2. Start the app, in this repository and another terminal: `npm start`
-
-3. Run the tests, in a third terminal with the same six `EVAL_*` variables:
+1. Start the API and the app, as described in [Run locally](#run-locally).
+2. In a third terminal, in this repository, set the same six `EVAL_*` variables and run:
 
    ```bash
    npx playwright install chromium     # only the first time
    export UI_BASE_URL=http://127.0.0.1:5173 API_BASE_URL=http://127.0.0.1:8000
    npm test
    ```
+
+Latest result: **53 of 53 passed**, twice in a row on a fresh clone (3.9 min and 5.8 min, 2026-12-01). Details, including failed runs, are in
+[test-results/summary.md](test-results/summary.md).
 
 | Variable | Purpose |
 |---|---|
@@ -182,9 +200,20 @@ The UI is a static site. These settings are for a Render **Static Site**:
 - The API address is written into the files when building. After changing it, build again.
 - `--include=dev` is needed because the build tools are development dependencies, which npm skips
   when `NODE_ENV` is `production`.
-- Without the rewrite, opening or reloading an address such as `/login` or `/dashboard` gives a 404.
+- The action must be **Rewrite**. Without the rule, opening or reloading `/login` or `/dashboard`
+  gives a 404. With a redirect, the app opens at `/index.html`, which is not one of its pages.
 - `.nvmrc` selects Node.js 22.
 
 Afterwards, set `CORS_ALLOWED_ORIGINS` on the API to the address of the UI, without a slash at the
 end. Until then the browser blocks every request to the API.
+
+## Known limitations
+
+- The hosted API sleeps when nobody uses it, and needs up to a minute to wake up.
+- Login attempts are not rate limited, and tokens do not expire by themselves.
+- Logging out ends all sessions of that user, because there is one token per user.
+- An admin whose role was changed can become an admin again only from the command line.
+- The tests run on Chromium only. The suite was run on Windows, not on Linux or macOS.
+
+More limitations, trade-offs and deferred work are in [DESIGN.md](DESIGN.md).
 
