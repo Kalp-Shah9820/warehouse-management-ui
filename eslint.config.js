@@ -7,7 +7,16 @@ export default tseslint.config(
   { ignores: ['dist', 'reports', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   tseslint.configs.recommended,
-  reactHooks.configs.flat.recommended,
-  { files: ['src/**/*.{ts,tsx}'], languageOptions: { globals: globals.browser } },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    // Playwright requires the first parameter of a fixture to be written as {}.
+    rules: { 'no-empty-pattern': 'off' },
+  },
   { files: ['*.{js,ts}'], languageOptions: { globals: globals.node } },
 );
