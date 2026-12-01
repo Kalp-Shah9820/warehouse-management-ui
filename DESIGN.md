@@ -1,7 +1,6 @@
 # Design: Warehouse Management System
 
-> **Status: design draft, partly implemented.** The API and the pages of the UI work. The
-> browser tests are not written yet. Statements about them describe what is intended.
+> **Status: design draft, partly implemented.** The API, the UI and the browser tests work.
 
 | Part | Repository |
 |---|---|
@@ -338,5 +337,19 @@ Users are deactivated, not deleted, so movement history keeps showing who did wh
 
 - **API:** Django tests for seeding, the role × endpoint matrix (401 and 403), load and unload
   including failures, pallet number reuse, snapshots and the health check.
-- **UI:** Playwright on Chromium against a running API, covering login, map, stock
-  operations, role rules, two-browser sync, shuttle, dashboard and user administration.
+- **UI:** Playwright on Chromium against the running app and API, covering login, map, stock
+  operations, role rules, two-browser sync, shuttle, dashboard, user administration and a phone
+  screen.
+
+How the browser tests are built:
+
+- **Real system.** Nothing is mocked. Only two tests interfere with the network, to lose an answer
+  or the connection. What the app shows is compared with what the API reports.
+- **One after the other, without retries.** They share one warehouse, and a test that passes only
+  sometimes should be visible.
+- **Own data.** Each test creates the pallets and users it needs through the API, so none depends on
+  another or on the state of the warehouse. A fixture unloads the pallets after each test, also
+  after a failed one.
+- **Shared logins.** Each role is logged in once, and its token is reused. Tests that log out or end
+  a session use their own user, because the API has one token per user.
+- **No fixed waiting times.** Tests wait for what a user would see.

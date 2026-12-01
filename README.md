@@ -11,9 +11,7 @@ user administration.
 
 Working now: logging in and out, the warehouse map with pallet details, loading and unloading,
 the shuttle, dashboard and users pages, on phones, tablets and desktops, and a message when the
-API is slow or unreachable. The browser tests are still [planned](#planned). The
-[deployment](#deployment) settings were tested with a local static server. The app is not hosted
-yet.
+API is slow or unreachable. Browser tests cover all of it, see [Tests](#tests).
 
 ## Requirements
 
@@ -82,6 +80,7 @@ The shuttle and dashboard refresh every 3 seconds, like the map.
 | `npm run build` | Checks types and writes the production files to `dist/` |
 | `npm run typecheck` | Checks types only |
 | `npm run lint` | Checks the code with ESLint |
+| `npm test` | Runs the browser tests, see [Tests](#tests) |
 
 ## Environment variables
 
@@ -110,6 +109,62 @@ set when building.
 | `src/components/` | Parts used by the pages |
 | `src/utils/` | Date formatting and showing the API's errors in forms |
 | `src/theme.ts` | Colours and fonts |
+| `e2e/` | Browser tests |
+
+## Tests
+
+The Playwright tests use the running app and the running API, with a real database. They do not
+start either of them. `npm test` needs no input and ends with exit code 0 only if every test passed.
+
+> Run them against a local database only. They load and unload pallets and create users.
+
+1. Start the API with seeded demo accounts and the app's address allowed. In the API repository:
+
+   ```bash
+   export EVAL_ADMIN_USERNAME=demo_admin EVAL_ADMIN_PASSWORD="<admin-password>"
+   export EVAL_AUDITOR_USERNAME=demo_auditor EVAL_AUDITOR_PASSWORD="<auditor-password>"
+   export EVAL_TECHNICIAN_USERNAME=demo_technician EVAL_TECHNICIAN_PASSWORD="<technician-password>"
+   python manage.py migrate --noinput
+   python manage.py seed_demo
+   CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173 python manage.py runserver 127.0.0.1:8000 --noreload
+   ```
+
+2. Start the app, in this repository and another terminal: `npm start`
+
+3. Run the tests, in a third terminal with the same six `EVAL_*` variables:
+
+   ```bash
+   npx playwright install chromium     # only the first time
+   export UI_BASE_URL=http://127.0.0.1:5173 API_BASE_URL=http://127.0.0.1:8000
+   npm test
+   ```
+
+| Variable | Purpose |
+|---|---|
+| `UI_BASE_URL`, or `BASE_URL` | Address of the app |
+| `API_BASE_URL` | Address of the API |
+| `EVAL_<ROLE>_USERNAME`, `EVAL_<ROLE>_PASSWORD` | The seeded accounts. `<ROLE>` is `ADMIN`, `AUDITOR` or `TECHNICIAN` |
+| `PLAYWRIGHT_JSON_OUTPUT_FILE` | The full JSON report. Default: `reports/playwright-results.json` |
+
+A missing variable, a wrong password or a server that does not answer stops the run with a message
+that names it. Besides the JSON report there is an HTML report (`npx playwright show-report`). Traces
+and screenshots of failed tests are in `reports/artifacts/`. They can contain the passwords typed
+into the login form, so they are not committed.
+
+| File in `e2e/` | What it covers |
+|---|---|
+| `auth.spec.ts` | Login per role, failed logins, logout, ended sessions |
+| `warehouse-map.spec.ts` | Every cell against the API, legend, details, lost connection |
+| `stock-operations.spec.ts` | Loading, unloading, wrong input, duplicates, conflicts, double click, lost answer |
+| `rbac.spec.ts` | What each role may do, in the app and in the API |
+| `sync.spec.ts` | A change in one browser appears in another within 5 seconds |
+| `shuttle-dashboard.spec.ts` | Shuttle, current numbers, 7-day history, chart, stock search |
+| `admin-users.spec.ts` | Creating, deactivating, roles, passwords, no self-lockout |
+| `mobile.spec.ts` | All pages at 390×844 |
+
+The tests can be repeated without seeding again. They use their own pallets (`E2E-…`), unload them
+afterwards and never touch others. Users they create (`e2e_…`) are deactivated, because the app does
+not delete users.
 
 ## Deployment
 
@@ -133,6 +188,3 @@ The UI is a static site. These settings are for a Render **Static Site**:
 Afterwards, set `CORS_ALLOWED_ORIGINS` on the API to the address of the UI, without a slash at the
 end. Until then the browser blocks every request to the API.
 
-## Planned
-
-- Playwright browser tests (`npm test`)

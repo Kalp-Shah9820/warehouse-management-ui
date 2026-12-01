@@ -33,6 +33,7 @@ Claude Code (model: Claude Opus 5.5), used inside VS Code.
 | 10 | Load and unload dialogs, form rules, success and error messages |
 | 11 | Shuttle, dashboard (chart, history, stock, movements) and users pages |
 | 12 | Error page, fixed first column in tables, checks at every screen size, UI deployment settings |
+| 13 | Playwright suite: 53 tests in 8 files, with helpers and reports |
 
 ## Corrections log
 
@@ -84,3 +85,5 @@ Mistakes and surprises found along the way, one line each.
 - 2026-11-30: UI: on phones, scrolling to a user's actions hid the username, so it was unclear whom they belonged to. The first column of tables now stays in place.
 - 2026-11-30: UI: an unexpected answer from the API, or page code that could not be loaded, would have left an empty page. An error page with a Reload button now appears.
 - 2026-11-30: UI: the dashboard refreshed every 5 seconds, so changes by others took 5.1 seconds to appear. Every page now refreshes every 3 seconds.
+- 2026-12-01: Tests: one full run of the Playwright suite took 7.6 minutes, with the same tests taking 2 or 20 seconds. Comparing it with a later run (2.1 minutes) and the load of the machine showed that the machine was short of memory. No time limit was changed.
+- 2026-12-01: Deployment: the hosting rule for the single-page app had been entered as a redirect instead of a rewrite, so `/login` led to "Page not found" after logging in. Checking the hosted address directly showed it.
