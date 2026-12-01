@@ -10,7 +10,7 @@ React and TypeScript interface. The Django REST Framework API has its own reposi
 | **Log in** | https://warehouse-management-ui-htqk.onrender.com/login |
 | **Hosted API** | https://warehouse-management-api-1liu.onrender.com ([health check](https://warehouse-management-api-1liu.onrender.com/health/)). It has no page at `/`, so a 404 there is normal |
 | **Demo users** | `demo_admin`, `demo_auditor`, `demo_technician` (passwords are given separately) |
-| **API repository** | https://github.com/Kalp-Shah9820/warehouse-management-api ([setup](https://github.com/Kalp-Shah9820/warehouse-management-api#readme)) |
+| **API repository** | https://github.com/Kalp-Shah9820/warehouse-management-api ([setup instructions](https://github.com/Kalp-Shah9820/warehouse-management-api/blob/277ee78a551f22cb45a19a49b1b84943cf9d158c/README.md)) |
 | **Design decisions** | [DESIGN.md](DESIGN.md) |
 | **How AI was used** | [AI_USAGE.md](AI_USAGE.md) |
 | **Test results** | [test-results/summary.md](test-results/summary.md) |
